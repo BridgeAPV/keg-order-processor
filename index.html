@@ -1,170 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keg Order Processor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@500;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap');
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:'IBM Plex Sans',var(--font-sans),sans-serif;}
-  .wrap{padding:1.5rem 0;}
-  h1{font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;}
-  .sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:1.5rem;}
-  .drop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
-  .drop{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1.25rem;text-align:center;cursor:pointer;transition:background 0.15s,border-color 0.15s;background:var(--color-background-secondary);}
-  .drop:hover,.drop.over{background:var(--color-background-info);border-color:var(--color-border-info);}
-  .drop.ready{background:var(--color-background-success);border-color:var(--color-border-success);}
-  .drop input{display:none;}
-  .drop-icon{font-size:22px;margin-bottom:8px;display:block;}
-  .drop-label{font-size:12px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;}
-  .drop-name{font-size:13px;color:var(--color-text-primary);font-family:'IBM Plex Mono',var(--font-mono),monospace;margin-top:6px;word-break:break-all;}
-  .drop.ready .drop-label{color:var(--color-text-success);}
-  .btn{width:100%;padding:10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);font-family:inherit;font-size:14px;font-weight:500;color:var(--color-text-primary);cursor:pointer;transition:background 0.15s,transform 0.1s;}
-  .btn:hover{background:var(--color-background-secondary);}
-  .btn:active{transform:scale(0.98);}
-  .btn:disabled{opacity:0.4;cursor:not-allowed;}
-  .btn.primary{background:var(--color-text-primary);color:var(--color-background-primary);border-color:transparent;}
-  .btn.primary:hover{opacity:0.85;}
-  .log{margin-top:16px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:12px 14px;font-family:'IBM Plex Mono',var(--font-mono),monospace;font-size:12px;color:var(--color-text-secondary);min-height:60px;line-height:1.8;background:var(--color-background-secondary);}
-  .log .ok{color:var(--color-text-success);}
-  .log .err{color:var(--color-text-danger);}
-  .log .info{color:var(--color-text-secondary);}
-  .dl-wrap{margin-top:12px;}
-</style>
+    html, body {
+      min-height: 100vh;
+      background: #0f0f0f;
+      color: #f0ede6;
+      font-family: 'DM Sans', Georgia, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
 
-<div class="wrap">
-  <h1>Keg Order Processor</h1>
-  <p class="sub">Upload both files below, then click Process. The updated ORDER.TXT will download automatically.</p>
+    body {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 3rem 1.5rem 4rem;
+    }
 
-  <div class="drop-grid">
-    <div class="drop" id="drop-sku" onclick="document.getElementById('inp-sku').click()" ondragover="onOver(event,'drop-sku')" ondragleave="onLeave('drop-sku')" ondrop="onDrop(event,'sku')">
-      <input type="file" id="inp-sku" accept=".txt" onchange="loadFile(event,'sku')">
-      <span class="drop-icon">📋</span>
-      <div class="drop-label">SKU_INFO.txt</div>
-      <div class="drop-name" id="name-sku">Click or drag to upload</div>
+    .page {
+      width: 100%;
+      max-width: 640px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .header {
+      margin-bottom: 2.5rem;
+      border-left: 3px solid #d4a843;
+      padding-left: 1rem;
+    }
+    .header h1 {
+      font-family: 'Syne', 'DM Sans', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: #f0ede6;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .header p {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #7a7672;
+      font-family: 'IBM Plex Mono', 'Courier New', monospace;
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .drop-zone {
+      border: 1px solid #2e2e2e;
+      border-radius: 10px;
+      padding: 1.6rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      background: #181818;
+      transition: border-color 0.18s, background 0.18s;
+      user-select: none;
+    }
+    .drop-zone:hover {
+      border-color: #3d3d3d;
+      background: #222222;
+    }
+    .drop-zone.over {
+      border-color: #d4a843;
+      background: #1e1a0f;
+    }
+    .drop-zone.ready {
+      border-color: #4caf7d;
+      background: #0e1a12;
+    }
+    .drop-zone input[type="file"] { display: none; }
+
+    .dz-icon {
+      font-size: 28px;
+      display: block;
+      margin-bottom: 10px;
+      line-height: 1;
+    }
+
+    .dz-tag {
+      display: inline-block;
+      font-family: 'IBM Plex Mono', 'Courier New', monospace;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7a7672;
+      background: #222222;
+      border: 1px solid #2e2e2e;
+      border-radius: 4px;
+      padding: 2px 8px;
+      margin-bottom: 10px;
+    }
+    .drop-zone.ready .dz-tag {
+      color: #4caf7d;
+      border-color: #4caf7d;
+      background: #0e1a12;
+    }
+
+    .dz-hint {
+      font-size: 12px;
+      color: #7a7672;
+    }
+
+    .dz-filename {
+      margin-top: 8px;
+      font-family: 'IBM Plex Mono', 'Courier New', monospace;
+      font-size: 11px;
+      color: #4caf7d;
+      word-break: break-all;
+      line-height: 1.4;
+    }
+
+    .btn-process {
+      width: 100%;
+      padding: 14px;
+      border-radius: 8px;
+      border: none;
+      background: #d4a843;
+      color: #0f0f0f;
+      font-family: 'Syne', 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+      margin-bottom: 14px;
+    }
+    .btn-process:hover:not(:disabled) { background: #e0b84e; }
+    .btn-process:active:not(:disabled) { transform: scale(0.985); }
+    .btn-process:disabled { opacity: 0.28; cursor: not-allowed; }
+
+    .log-box {
+      background: #181818;
+      border: 1px solid #2e2e2e;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: 'IBM Plex Mono', 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 2;
+      min-height: 76px;
+      margin-bottom: 14px;
+    }
+    .l-wait { color: #7a7672; }
+    .l-ok   { color: #4caf7d; }
+    .l-err  { color: #e05c5c; }
+
+    .btn-download {
+      display: none;
+      width: 100%;
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid #4caf7d;
+      background: transparent;
+      color: #4caf7d;
+      font-family: 'Syne', 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      letter-spacing: 0.02em;
+    }
+    .btn-download:hover { background: #0e1a12; }
+    .btn-download:active { transform: scale(0.985); }
+    .btn-download.visible { display: block; }
+
+    .footer-note {
+      margin-top: 2rem;
+      font-family: 'IBM Plex Mono', 'Courier New', monospace;
+      font-size: 11px;
+      color: #4a4845;
+      text-align: center;
+      line-height: 1.8;
+    }
+    .footer-note span { color: #d4a843; }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <header class="header">
+      <h1>Keg Order Processor</h1>
+      <p>Upload SKU_INFO + ORDER.TXT &rarr; download flagged order file</p>
+    </header>
+
+    <div class="upload-grid">
+      <div class="drop-zone" id="drop-sku"
+        onclick="document.getElementById('inp-sku').click()"
+        ondragover="onOver(event,'drop-sku')"
+        ondragleave="onLeave('drop-sku')"
+        ondrop="onDrop(event,'sku')">
+        <input type="file" id="inp-sku" accept=".txt" onchange="loadFile(event,'sku')" />
+        <span class="dz-icon">&#128203;</span>
+        <div class="dz-tag" id="tag-sku">SKU_INFO.txt</div>
+        <div class="dz-hint">Click or drag &amp; drop</div>
+        <div class="dz-filename" id="name-sku"></div>
+      </div>
+
+      <div class="drop-zone" id="drop-order"
+        onclick="document.getElementById('inp-order').click()"
+        ondragover="onOver(event,'drop-order')"
+        ondragleave="onLeave('drop-order')"
+        ondrop="onDrop(event,'order')">
+        <input type="file" id="inp-order" accept=".txt" onchange="loadFile(event,'order')" />
+        <span class="dz-icon">&#128230;</span>
+        <div class="dz-tag" id="tag-order">ORDER.TXT</div>
+        <div class="dz-hint">Click or drag &amp; drop</div>
+        <div class="dz-filename" id="name-order"></div>
+      </div>
     </div>
-    <div class="drop" id="drop-order" onclick="document.getElementById('inp-order').click()" ondragover="onOver(event,'drop-order')" ondragleave="onLeave('drop-order')" ondrop="onDrop(event,'order')">
-      <input type="file" id="inp-order" accept=".txt" onchange="loadFile(event,'order')">
-      <span class="drop-icon">📦</span>
-      <div class="drop-label">ORDER.TXT</div>
-      <div class="drop-name" id="name-order">Click or drag to upload</div>
+
+    <button class="btn-process" id="run-btn" onclick="runProcess()" disabled>
+      Process Files
+    </button>
+
+    <div class="log-box" id="log">
+      <span class="l-wait">Waiting for both files&hellip;</span>
     </div>
+
+    <button class="btn-download" id="dl-btn" onclick="downloadFile()">
+      &#8595;&nbsp; Download ORDER.TXT
+    </button>
+
+    <p class="footer-note">
+      Files never leave your browser &mdash; processed entirely <span>client-side</span>.
+    </p>
+
   </div>
 
-  <button class="btn primary" id="run-btn" onclick="runProcess()" disabled>Process Files</button>
+  <script>
+    const state = { sku: null, order: null, outOrder: null };
 
-  <div class="log" id="log"><span class="info">Waiting for files...</span></div>
-
-  <div class="dl-wrap" id="dl-area" style="display:none;">
-    <button class="btn" id="dl-order" onclick="downloadFile()">⬇ Download ORDER.TXT</button>
-  </div>
-</div>
-
-<script>
-const state = {sku: null, order: null, outOrder: null};
-
-function onOver(e,id){e.preventDefault();document.getElementById(id).classList.add('over');}
-function onLeave(id){document.getElementById(id).classList.remove('over');}
-function onDrop(e,key){
-  e.preventDefault();
-  document.getElementById('drop-'+key).classList.remove('over');
-  const f=e.dataTransfer.files[0];
-  if(f) readFile(f,key);
-}
-
-function loadFile(e,key){const f=e.target.files[0];if(f) readFile(f,key);}
-
-function readFile(f,key){
-  const reader=new FileReader();
-  reader.onload=ev=>{
-    state[key]=ev.target.result;
-    document.getElementById('name-'+key).textContent=f.name;
-    document.getElementById('drop-'+key).classList.add('ready');
-    checkReady();
-  };
-  reader.readAsText(f,'utf-8');
-}
-
-function checkReady(){
-  document.getElementById('run-btn').disabled=!(state.sku&&state.order);
-}
-
-function log(msg,cls='info'){
-  const el=document.getElementById('log');
-  if(el.querySelector('.info')&&el.querySelector('.info').textContent==='Waiting for files...') el.innerHTML='';
-  el.innerHTML+=`<div class="${cls}">${msg}</div>`;
-}
-
-function splitLines(text){
-  const crlf=text.includes('\r\n');
-  return{lines:text.split(/\r?\n/),eol:crlf?'\r\n':'\n'};
-}
-
-function runProcess(){
-  document.getElementById('log').innerHTML='';
-  document.getElementById('dl-area').style.display='none';
-  state.outOrder=null;
-
-  try{
-    // Step 1: scan SKU_INFO in memory
-    const{lines:skuLines}=splitLines(state.sku);
-    const updatedSku=[];
-    let kegTagged=0;
-
-    for(let line of skuLines){
-      if(line.length<60){updatedSku.push(line);continue;}
-      const desc=line.substring(15,60);
-      if(desc.includes('1/2 BBL')||desc.includes('50L BBL')){
-        let arr=line.padEnd(63,' ').split('');
-        arr[60]='K';arr[61]='E';arr[62]='G';
-        line=arr.join('');
-        kegTagged++;
-      }
-      updatedSku.push(line);
+    function onOver(e, id) { e.preventDefault(); document.getElementById(id).classList.add('over'); }
+    function onLeave(id) { document.getElementById(id).classList.remove('over'); }
+    function onDrop(e, key) {
+      e.preventDefault();
+      document.getElementById('drop-' + key).classList.remove('over');
+      const f = e.dataTransfer.files[0];
+      if (f) readFile(f, key);
     }
-    log(`✓ SKU_INFO scanned — ${kegTagged} line(s) tagged as KEG`,'ok');
+    function loadFile(e, key) { const f = e.target.files[0]; if (f) readFile(f, key); }
+    function readFile(f, key) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state[key] = ev.target.result;
+        document.getElementById('name-' + key).textContent = f.name;
+        document.getElementById('drop-' + key).classList.add('ready');
+        checkReady();
+      };
+      reader.readAsText(f, 'utf-8');
+    }
+    function checkReady() {
+      document.getElementById('run-btn').disabled = !(state.sku && state.order);
+    }
 
-    // Step 2: build SKU set
-    const skuSet=new Set();
-    for(const line of updatedSku){
-      if(line.length<63) continue;
-      if(line.substring(60,63)==='KEG'){
-        const sku=line.substring(0,15).trim();
-        if(sku) skuSet.add(sku);
+    function log(msg, cls) {
+      const el = document.getElementById('log');
+      if (el.querySelector('.l-wait')) el.innerHTML = '';
+      el.innerHTML += `<div class="${cls}">${msg}</div>`;
+    }
+
+    function splitLines(text) {
+      const crlf = text.includes('\r\n');
+      return { lines: text.split(/\r?\n/), eol: crlf ? '\r\n' : '\n' };
+    }
+
+    function runProcess() {
+      document.getElementById('log').innerHTML = '';
+      document.getElementById('dl-btn').classList.remove('visible');
+      state.outOrder = null;
+
+      try {
+        const { lines: skuLines } = splitLines(state.sku);
+        const updatedSku = [];
+        let kegTagged = 0;
+
+        for (let line of skuLines) {
+          if (line.length < 60) { updatedSku.push(line); continue; }
+          const desc = line.substring(15, 60);
+          if (desc.includes('1/2 BBL') || desc.includes('50L BBL')) {
+            let arr = line.padEnd(63, ' ').split('');
+            arr[60] = 'K'; arr[61] = 'E'; arr[62] = 'G';
+            line = arr.join('');
+            kegTagged++;
+          }
+          updatedSku.push(line);
+        }
+        log(`&#10003; SKU_INFO scanned &mdash; ${kegTagged} line(s) tagged as KEG`, 'l-ok');
+
+        const skuSet = new Set();
+        for (const line of updatedSku) {
+          if (line.length < 63) continue;
+          if (line.substring(60, 63) === 'KEG') {
+            const sku = line.substring(0, 15).trim();
+            if (sku) skuSet.add(sku);
+          }
+        }
+        log(`&#10003; ${skuSet.size} KEG SKU(s) loaded into lookup set`, 'l-ok');
+
+        const { lines: orderLines, eol } = splitLines(state.order);
+        const outOrder = [];
+        const flagIndex = 46, startIndex = 567, pairWidth = 19, skuWidth = 15;
+        let flagged = 0;
+
+        for (let line of orderLines) {
+          if (line.length <= flagIndex) { outOrder.push(line); continue; }
+          const arr = line.split('');
+          if (arr[flagIndex] !== ' ') { outOrder.push(line); continue; }
+          let pos = startIndex;
+          while ((pos + skuWidth) <= line.length) {
+            const sku = line.substring(pos, pos + skuWidth).trim();
+            if (sku && skuSet.has(sku)) { arr[flagIndex] = 'K'; flagged++; break; }
+            pos += pairWidth;
+          }
+          outOrder.push(arr.join(''));
+        }
+        log(`&#10003; ORDER.TXT processed &mdash; ${flagged} line(s) flagged with 'K'`, 'l-ok');
+
+        state.outOrder = outOrder.join(eol);
+        document.getElementById('dl-btn').classList.add('visible');
+        log(`Ready &mdash; download your updated ORDER.TXT below.`, 'l-ok');
+
+      } catch (e) {
+        log(`Error: ${e.message}`, 'l-err');
       }
     }
-    log(`✓ ${skuSet.size} KEG SKU(s) loaded into lookup set`,'ok');
 
-    // Step 3: process ORDER.TXT
-    const{lines:orderLines,eol}=splitLines(state.order);
-    const outOrder=[];
-    const flagIndex=46,startIndex=567,pairWidth=19,skuWidth=15;
-    let flagged=0;
-
-    for(let line of orderLines){
-      if(line.length<=flagIndex){outOrder.push(line);continue;}
-      const arr=line.split('');
-      if(arr[flagIndex]!==' '){outOrder.push(line);continue;}
-      let pos=startIndex,found=false;
-      while((pos+skuWidth)<=line.length){
-        const sku=line.substring(pos,pos+skuWidth).trim();
-        if(sku&&skuSet.has(sku)){arr[flagIndex]='K';found=true;flagged++;break;}
-        pos+=pairWidth;
-      }
-      outOrder.push(arr.join(''));
+    function downloadFile() {
+      const blob = new Blob([state.outOrder], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ORDER.TXT';
+      a.click();
+      URL.revokeObjectURL(a.href);
     }
-    log(`✓ ORDER.TXT processed — ${flagged} line(s) flagged with 'K'`,'ok');
-
-    state.outOrder=outOrder.join(eol);
-    document.getElementById('dl-area').style.display='block';
-    log(`Ready — download your updated ORDER.TXT below.`,'ok');
-  }catch(e){
-    log(`Error: ${e.message}`,'err');
-  }
-}
-
-function downloadFile(){
-  const blob=new Blob([state.outOrder],{type:'text/plain'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='ORDER.TXT';
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-</script>
+  </script>
+</body>
+</html>
