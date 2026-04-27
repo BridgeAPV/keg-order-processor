@@ -1,0 +1,170 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'IBM Plex Sans',var(--font-sans),sans-serif;}
+  .wrap{padding:1.5rem 0;}
+  h1{font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;}
+  .sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:1.5rem;}
+  .drop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+  .drop{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1.25rem;text-align:center;cursor:pointer;transition:background 0.15s,border-color 0.15s;background:var(--color-background-secondary);}
+  .drop:hover,.drop.over{background:var(--color-background-info);border-color:var(--color-border-info);}
+  .drop.ready{background:var(--color-background-success);border-color:var(--color-border-success);}
+  .drop input{display:none;}
+  .drop-icon{font-size:22px;margin-bottom:8px;display:block;}
+  .drop-label{font-size:12px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;}
+  .drop-name{font-size:13px;color:var(--color-text-primary);font-family:'IBM Plex Mono',var(--font-mono),monospace;margin-top:6px;word-break:break-all;}
+  .drop.ready .drop-label{color:var(--color-text-success);}
+  .btn{width:100%;padding:10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);font-family:inherit;font-size:14px;font-weight:500;color:var(--color-text-primary);cursor:pointer;transition:background 0.15s,transform 0.1s;}
+  .btn:hover{background:var(--color-background-secondary);}
+  .btn:active{transform:scale(0.98);}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .btn.primary{background:var(--color-text-primary);color:var(--color-background-primary);border-color:transparent;}
+  .btn.primary:hover{opacity:0.85;}
+  .log{margin-top:16px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:12px 14px;font-family:'IBM Plex Mono',var(--font-mono),monospace;font-size:12px;color:var(--color-text-secondary);min-height:60px;line-height:1.8;background:var(--color-background-secondary);}
+  .log .ok{color:var(--color-text-success);}
+  .log .err{color:var(--color-text-danger);}
+  .log .info{color:var(--color-text-secondary);}
+  .dl-wrap{margin-top:12px;}
+</style>
+
+<div class="wrap">
+  <h1>Keg Order Processor</h1>
+  <p class="sub">Upload both files below, then click Process. The updated ORDER.TXT will download automatically.</p>
+
+  <div class="drop-grid">
+    <div class="drop" id="drop-sku" onclick="document.getElementById('inp-sku').click()" ondragover="onOver(event,'drop-sku')" ondragleave="onLeave('drop-sku')" ondrop="onDrop(event,'sku')">
+      <input type="file" id="inp-sku" accept=".txt" onchange="loadFile(event,'sku')">
+      <span class="drop-icon">📋</span>
+      <div class="drop-label">SKU_INFO.txt</div>
+      <div class="drop-name" id="name-sku">Click or drag to upload</div>
+    </div>
+    <div class="drop" id="drop-order" onclick="document.getElementById('inp-order').click()" ondragover="onOver(event,'drop-order')" ondragleave="onLeave('drop-order')" ondrop="onDrop(event,'order')">
+      <input type="file" id="inp-order" accept=".txt" onchange="loadFile(event,'order')">
+      <span class="drop-icon">📦</span>
+      <div class="drop-label">ORDER.TXT</div>
+      <div class="drop-name" id="name-order">Click or drag to upload</div>
+    </div>
+  </div>
+
+  <button class="btn primary" id="run-btn" onclick="runProcess()" disabled>Process Files</button>
+
+  <div class="log" id="log"><span class="info">Waiting for files...</span></div>
+
+  <div class="dl-wrap" id="dl-area" style="display:none;">
+    <button class="btn" id="dl-order" onclick="downloadFile()">⬇ Download ORDER.TXT</button>
+  </div>
+</div>
+
+<script>
+const state = {sku: null, order: null, outOrder: null};
+
+function onOver(e,id){e.preventDefault();document.getElementById(id).classList.add('over');}
+function onLeave(id){document.getElementById(id).classList.remove('over');}
+function onDrop(e,key){
+  e.preventDefault();
+  document.getElementById('drop-'+key).classList.remove('over');
+  const f=e.dataTransfer.files[0];
+  if(f) readFile(f,key);
+}
+
+function loadFile(e,key){const f=e.target.files[0];if(f) readFile(f,key);}
+
+function readFile(f,key){
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    state[key]=ev.target.result;
+    document.getElementById('name-'+key).textContent=f.name;
+    document.getElementById('drop-'+key).classList.add('ready');
+    checkReady();
+  };
+  reader.readAsText(f,'utf-8');
+}
+
+function checkReady(){
+  document.getElementById('run-btn').disabled=!(state.sku&&state.order);
+}
+
+function log(msg,cls='info'){
+  const el=document.getElementById('log');
+  if(el.querySelector('.info')&&el.querySelector('.info').textContent==='Waiting for files...') el.innerHTML='';
+  el.innerHTML+=`<div class="${cls}">${msg}</div>`;
+}
+
+function splitLines(text){
+  const crlf=text.includes('\r\n');
+  return{lines:text.split(/\r?\n/),eol:crlf?'\r\n':'\n'};
+}
+
+function runProcess(){
+  document.getElementById('log').innerHTML='';
+  document.getElementById('dl-area').style.display='none';
+  state.outOrder=null;
+
+  try{
+    // Step 1: scan SKU_INFO in memory
+    const{lines:skuLines}=splitLines(state.sku);
+    const updatedSku=[];
+    let kegTagged=0;
+
+    for(let line of skuLines){
+      if(line.length<60){updatedSku.push(line);continue;}
+      const desc=line.substring(15,60);
+      if(desc.includes('1/2 BBL')||desc.includes('50L BBL')){
+        let arr=line.padEnd(63,' ').split('');
+        arr[60]='K';arr[61]='E';arr[62]='G';
+        line=arr.join('');
+        kegTagged++;
+      }
+      updatedSku.push(line);
+    }
+    log(`✓ SKU_INFO scanned — ${kegTagged} line(s) tagged as KEG`,'ok');
+
+    // Step 2: build SKU set
+    const skuSet=new Set();
+    for(const line of updatedSku){
+      if(line.length<63) continue;
+      if(line.substring(60,63)==='KEG'){
+        const sku=line.substring(0,15).trim();
+        if(sku) skuSet.add(sku);
+      }
+    }
+    log(`✓ ${skuSet.size} KEG SKU(s) loaded into lookup set`,'ok');
+
+    // Step 3: process ORDER.TXT
+    const{lines:orderLines,eol}=splitLines(state.order);
+    const outOrder=[];
+    const flagIndex=46,startIndex=567,pairWidth=19,skuWidth=15;
+    let flagged=0;
+
+    for(let line of orderLines){
+      if(line.length<=flagIndex){outOrder.push(line);continue;}
+      const arr=line.split('');
+      if(arr[flagIndex]!==' '){outOrder.push(line);continue;}
+      let pos=startIndex,found=false;
+      while((pos+skuWidth)<=line.length){
+        const sku=line.substring(pos,pos+skuWidth).trim();
+        if(sku&&skuSet.has(sku)){arr[flagIndex]='K';found=true;flagged++;break;}
+        pos+=pairWidth;
+      }
+      outOrder.push(arr.join(''));
+    }
+    log(`✓ ORDER.TXT processed — ${flagged} line(s) flagged with 'K'`,'ok');
+
+    state.outOrder=outOrder.join(eol);
+    document.getElementById('dl-area').style.display='block';
+    log(`Ready — download your updated ORDER.TXT below.`,'ok');
+  }catch(e){
+    log(`Error: ${e.message}`,'err');
+  }
+}
+
+function downloadFile(){
+  const blob=new Blob([state.outOrder],{type:'text/plain'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='ORDER.TXT';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+</script>
